@@ -1,0 +1,314 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{graphicx,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\usepackage{cite}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\definecolor{agentblue}{HTML}{245A9C}
+\definecolor{prefgreen}{HTML}{176B62}
+\definecolor{llmpurple}{HTML}{6946A4}
+\tikzset{stage/.style={draw=black!45,rounded corners=2pt,fill=black!3,align=center,inner sep=5pt,font=\small},
+ flow/.style={-{Latex[length=2mm]},thick,draw=black!60},
+ agent/.style={stage,draw=agentblue,fill=agentblue!9},
+ pref/.style={stage,draw=prefgreen,fill=prefgreen!9},
+ llm/.style={stage,draw=llmpurple,fill=llmpurple!9}}
+\title{A Personalized Weather Assistant for Context-Aware Decisions Using Multi-Source Environmental Data\\\large Deep Learning Success Paths, Related Work, and Proposed Scheme}
+\author{\IEEEauthorblockN{Kai-Jung Chou}\IEEEauthorblockA{Department of Computer Science and Engineering\\National Chung Hsing University, Taiwan}}
+\begin{document}
+\maketitle
+\begin{abstract}
+Weather forecasts and air-quality information are useful for outdoor preparation, but users must reconcile heterogeneous spatial and temporal coverage and interpret environmental conditions in the context of their itineraries and personal preferences. This report surveys ten major deep learning (DL) success paths and selects three particularly relevant to a personalized weather assistant: autonomous AI agents, context-aware recommendation, and natural language processing with large language models (LLMs). The proposed assistant integrates official Taiwanese weather and air-quality data, stop-specific context, explicit user preferences, versioned deterministic rules, and evidence-grounded explanations. The LLM interprets requests and explains recorded decisions; it does not independently generate forecasts, determine environmental values, or override protective alerts. A comparative evaluation and optional factorial ablation are proposed to examine reproducibility, alert completeness, limitation disclosure, usefulness, understandability, and latency. The work is a research proposal; implementation and experimental effectiveness have not yet been verified.
+\end{abstract}
+\begin{IEEEkeywords}
+Deep learning, AI agents, context-aware recommendation, large language models, weather assistant, air quality, decision support, traceability.
+\end{IEEEkeywords}
+
+\section{Introduction}
+People planning commutes and outdoor activities may need to consider precipitation, temperature, ultraviolet (UV) exposure, and air quality together. A township-level forecast, a station observation, and an area-level air-quality forecast do not necessarily describe the same spatial area or validity interval. The practical significance of a condition also depends on an activity, exposure duration, and personal comfort preferences. Impact-based forecasting connects environmental information to potential consequences and actions \cite{wmo}; however, severe-weather warning guidance does not by itself validate personalized everyday advice. Misinterpretation of precipitation probability can influence decisions \cite{joslyn}.
+
+Deep learning has expanded from task-specific representation learning to large-scale pretraining, generative models, reasoning, and tool-augmented agents. The 2026 AI Index documents advances in reasoning and multimodal capability, alongside remaining limitations in autonomous tasks and evaluation \cite{aiindex}. Rather than training a new meteorological model, this project uses established AI capabilities to support the interpretation and application of official environmental information. The distinction is important: the target is \emph{environmental decision support}, not weather prediction.
+
+\subsection{Problem Statement and Research Questions}
+Existing conversational services and research on environmental LLMs, recommendation agents, and personalized comfort provide relevant foundations, but do not establish the reliability of the specific combination proposed here. The reviewed material does not establish that no comparable system exists. This project asks:
+\begin{enumerate}
+\item How can heterogeneous official environmental data be aligned with a multi-stop itinerary while retaining data-quality limitations?
+\item How can explicit preferences personalize preparation advice without removing important protective alerts?
+\item Can constrained LLM explanations improve understandability while preserving reproducible decisions and evidence traceability?
+\end{enumerate}
+\subsection{Proposed Contributions}
+The proposed contributions are (1) a stop-level data alignment and decision-record design, (2) preference-aware recommendation with non-overridable protective alerts, (3) a boundary between deterministic decisions and language generation, and (4) a comparative evaluation plan. These are proposed designs and hypotheses, not demonstrated improvements or claims of algorithmic novelty.
+
+\section{Ten Deep Learning Success Paths}
+The ten paths in Table~\ref{tab:paths} are a research-oriented classification based on historical impact, practical adoption, research activity, and applicability. The numbering follows the discussion and is not an empirical global ranking. Paths overlap: architectures, training objectives, application domains, and system techniques are not equivalent categories. The 2026 perspective reflects selected representative developments, rather than an exhaustive survey of all current publications.
+\begin{table*}[t]
+\caption{Ten deep learning success paths: milestones, important techniques, and applications.}\label{tab:paths}
+\centering\footnotesize\renewcommand{\arraystretch}{1.17}
+\begin{tabularx}{\textwidth}{@{}c P{2.45cm} Y Y P{2.7cm}@{}}
+\toprule No. & Success path & Important techniques & Representative evolution and research & Applications / directions\\\midrule
+1 & NLP and LLMs & Embeddings, RNN/LSTM/GRU, attention, Transformer, self-supervised pretraining, MoE, SFT, RLHF, DPO, LoRA, QLoRA, RLVR, GRPO, inference scaling & RNN $\to$ Transformer $\to$ BERT/GPT $\to$ reasoning models; DeepSeek-R1 \cite{r1} & Language, code, reasoning; efficient and long-context inference\\
+2 & Computer vision & CNN, residual learning, FPN, YOLO, U-Net, ViT, DETR, MAE, DINO, SAM & AlexNet $\to$ ResNet $\to$ ViT $\to$ vision foundation models; DINOv3 \cite{dino} & Recognition, detection, segmentation; open-vocabulary vision\\
+3 & Generative AI & Autoencoder, VAE, GAN, DDPM, latent diffusion, classifier-free guidance, ControlNet, DiT, flow matching & GAN/VAE $\to$ diffusion $\to$ flow and Transformer-based generation \cite{flow} & Image/video/audio synthesis; controllability, efficiency\\
+4 & Multimodal learning & Shared embeddings, contrastive learning, CLIP/SigLIP, early/late fusion, cross-attention, VLM, multimodal instruction tuning & CLIP \cite{clip}, Flamingo, BLIP-2, LLaVA, multimodal foundation models & Visual QA, document and video understanding\\
+5 & Speech and audio & Mel-spectrogram, MFCC, CTC, RNN-T, Conformer, wav2vec 2.0, HuBERT, audio codecs, neural TTS & DNN-HMM $\to$ LSTM/CTC $\to$ speech foundation models; Whisper \cite{whisper} & ASR, TTS, multilingual and real-time voice\\
+6 & Deep reinforcement learning & DQN, Double/Dueling DQN, policy gradient, Actor-Critic, A2C/A3C, PPO, SAC, TD3, MARL, model-based and offline/safe RL & DQN \cite{dqn}, AlphaGo, MuZero, Dreamer, RLVR & Resource allocation, control, games, reasoning\\
+7 & Time-series and spatiotemporal intelligence & LSTM/GRU, TCN, Seq2Seq, TFT, STGNN, PatchTST, SSM, probabilistic forecasts, foundation models & RNN $\to$ temporal Transformer $\to$ foundation models; TimesFM-3 \cite{timesfm} & Weather, traffic, energy; zero-shot and multivariate forecasts\\
+8 & Personalized recommendation and graph learning & NCF, two-tower models, embeddings, GCN, GAT, GraphSAGE, LightGCN, sequential and context-aware recommendation & DeepFM, NCF, LightGCN \cite{lightgcn}, SASRec, LLM-powered recommendation & Ranking, personalization, cold start, explainability\\
+9 & Autonomous AI agents and embodied AI & RAG, ReAct, tool calling, task decomposition, memory, verification, MCP, multi-agent systems, VLA, world models & Tool-augmented LLMs \cite{react,rag}, RT-2, OpenVLA, robotic foundation models & Assistants, software agents, robotics, reliable autonomy\\
+10 & AI for science and engineering & PINN, FNO, DeepONet, geometric and equivariant networks, surrogates, molecular diffusion, physics-AI hybrids & AlphaFold 3 \cite{alphafold}, GraphCast, GenCast, Aurora, neural operators & Scientific discovery, simulation, digital twins\\\bottomrule
+\end{tabularx}
+\end{table*}
+\subsection{Historical Development and Shared Techniques}
+Major milestones include: (i) 2012--2015, deep feature learning and convolutional/recurrent networks; (ii) 2016--2018, residual connections, attention, Transformer, deep RL and graph learning; (iii) 2019--2021, large-scale pretraining and self-supervised representations; (iv) 2022--2023, foundation models, diffusion, RAG and ReAct; and (v) 2024--2026, reasoning models, agentic workflows, multimodal and scientific foundation models. These periods indicate prominence rather than invention dates. Future directions include continual adaptation, efficient inference, and reliable personalized autonomy; these are research prospects, not predictions of achieved results.
+
+Transformer architectures, transfer learning, and self-supervised learning are useful across many domains. Graph learning is particularly relevant to relational and spatiotemporal data. Reinforcement learning is central to sequential decision-making and also contributes to LLM alignment and reasoning. Diffusion and flow matching support generative modeling. RAG, tool calling and MCP operate at the system level and should not be described as neural architectures. MFCC and mel-spectrograms are signal representations rather than deep learning algorithms.
+\begin{table*}[t]
+\caption{Qualitative cross-cutting technology matrix (2: major, 1: supporting, 0: less central). Ratings are illustrative judgments, not measured performance.}\label{tab:matrix}
+\centering\footnotesize\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}l*{10}{c}@{}}\toprule
+Technique & NLP & CV & GenAI & Multi & Audio & DRL & Time & Rec & Agent & Science\\\midrule
+CNN &0&2&2&1&2&1&1&0&1&1\\
+RNN/LSTM &2&0&1&1&2&1&2&2&1&1\\
+Transformer &2&2&2&2&2&1&2&2&2&2\\
+Self-supervised learning &2&2&2&2&2&1&2&1&2&2\\
+Diffusion/flow &1&1&2&2&2&1&1&1&1&2\\
+GNN &1&1&1&1&0&1&2&2&1&2\\
+Reinforcement learning &2&1&1&1&1&2&1&2&2&1\\
+MoE &2&1&1&2&1&1&1&1&2&1\\
+Transfer learning &2&2&2&2&2&1&2&2&2&2\\
+RAG &2&0&1&2&1&0&0&2&2&1\\
+LoRA/PEFT &2&2&2&2&2&1&1&1&2&1\\\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Selection of the Three Most Relevant Paths}
+The proposed project requires three complementary capabilities: orchestration of data and tools, personalized decision support, and natural-language interaction. We therefore select Path 9, Path 8, and Path 1. The relevance ratings in Table~\ref{tab:relevance} are qualitative and project-specific. They do not indicate benchmark results.
+\begin{table}[htbp]
+\caption{Relevance to the proposed weather assistant.}\label{tab:relevance}\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}P{2.1cm}P{1.45cm}Y@{}}\toprule
+Path & Relevance & Reason\\\midrule
+9. AI agents & Very high & Data and tool orchestration\\
+8. Recommendation & Very high & Explicit preference and context\\
+1. NLP/LLMs & Very high & Intent extraction and explanation\\
+2. Computer vision & Low & No visual recognition task\\
+3. Generative AI & Supporting & Text generation covered by NLP\\
+4. Multimodal & Potential & Future maps and image inputs\\
+5. Speech/audio & Low & Voice not a core requirement\\
+6. DRL & Potential & Future adaptation with feedback\\
+7. Time-series & Supporting & Consumes official forecasts\\
+10. AI4Science & Supporting & No physical simulation\\\bottomrule
+\end{tabularx}
+\end{table}
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[node distance=7mm and 8mm]
+\node[agent,text width=4.7cm] (a) {\textbf{Path 9: AI Agents}\\Tool calling, task decomposition,\\orchestration, verification};
+\node[pref,text width=4.7cm,right=of a] (b) {\textbf{Path 8: Recommendation}\\User profiles, contextual rules,\\approved preference memory};
+\node[llm,text width=4.7cm,right=of b] (c) {\textbf{Path 1: NLP and LLMs}\\Intent extraction, structured output,\\evidence-grounded generation};
+\node[stage,text width=10cm,below=13mm of b] (d) {\textbf{Hybrid decision-support framework}\\Official data + quality checks + versioned rules + explicit preferences + evidence};
+\node[stage,text width=10cm,below=of d] (e) {\textbf{Personalized weather assistant}\\Itinerary-specific preparation advice, reproducible decisions, understandable explanations};
+\draw[flow] (a.south) -- ++(0,-.3) -| ([xshift=-3cm]d.north);
+\draw[flow] (b) -- (d);
+\draw[flow] (c.south) -- ++(0,-.3) -| ([xshift=3cm]d.north);
+\draw[flow] (d) -- (e);
+\end{tikzpicture}
+\caption{Integration of the three selected success paths. The intended outcomes are hypotheses to be evaluated.}\label{fig:integration}
+\end{figure*}
+
+\section{Related Work and Potential Techniques}
+\subsection{Path 9: Reliable Tool-Augmented AI Agents}
+An agent-oriented architecture coordinates external information and processing rather than merely presenting a forecast. ReAct interleaves language-model reasoning and actions in external environments \cite{react}. Recent work surveys agent capabilities, tool-use benchmarks, and evaluation frameworks \cite{agenteval}. Gao et al. use an instructor--worker LLM architecture for air-quality analysis during the January 2025 Los Angeles wildfires \cite{gao}. Its setting differs from ordinary itineraries, and its evaluation does not establish clinical correctness or the performance of this assistant.
+
+The primary techniques are tool calling for official APIs, deterministic task decomposition into stops, workflow orchestration, and verification. User-approved memory provides access to preferences. MCP may standardize access to data tools, but is not required to implement the workflow. ReAct-style dynamic tool selection and multi-agent decomposition are optional extensions; they may introduce nondeterminism, latency and additional failure modes. We propose a bounded agent workflow rather than granting the LLM authority to determine environmental risks. The research topic is \emph{reliable tool-augmented agents for environmental decision support}.
+
+\subsection{Path 8: Context-Aware Personalized Recommendation}
+Context-aware recommendation uses information beyond a user-item pair, including explicit or latent contextual factors \cite{cars}. Peng et al. review recommendation agents through profile, memory, planning and action modules \cite{peng}. A 2026 preprint further examines personalization across LLM agent pipelines \cite{xu}. These approaches motivate the proposed architecture, but do not measure outdoor environmental tolerance or validate protective thresholds.
+
+The proposed system uses knowledge-based recommendation and explicit preference profiles. Activity, time, location and exposure duration contextualize preparation advice. The system may prioritize comfort-related recommendations differently for different users. However, mandatory alerts are not discretionary items. Feedback produces a candidate preference change, which is committed only upon user acceptance. User embeddings, neural collaborative filtering, GNNs and DRL-based adaptation are future possibilities, not necessary for the present version: a sufficient interaction dataset has not been established. The research topic is \emph{context-aware personalized environmental recommendation with protective constraints}.
+
+\subsection{Path 1: Evidence-Grounded and Constrained LLMs}
+Transformer-based pretrained LLMs support intent recognition, information extraction, structured outputs, and natural-language explanations. Retrieval-augmented generation (RAG) combines parametric language models with external retrieved knowledge \cite{rag}. The proposed system instead primarily injects structured, validated environmental decision records into its explanation context. It is not automatically a conventional document-retrieval RAG system. A dedicated RAG component may later retrieve authoritative guidance documents. WXImpactBench evaluates LLMs on disruptive weather impact understanding \cite{wx}; its tasks motivate domain-specific evaluation but differ from everyday itinerary preparation.
+
+The LLM should extract location, time, activity and outdoor exposure into a user-confirmed draft. It may then explain decisions already generated by the rules engine. Prompt constraints, schema validation and evidence checks are essential; a fixed-template fallback protects against unverifiable explanations. Fine-tuning and LoRA remain optional if evaluation reveals a need. The research topic is \emph{evidence-grounded constrained language generation for reliable environmental advice}.
+
+\subsection{Research Gap and Positioning}
+The literature reviewed motivates an integration problem: heterogeneous environmental sources, user-approved preferences, protective rule constraints and verifiable explanations must be evaluated together in the multi-stop setting. No systematic claim of novelty or absence of all comparable systems is made. Indoor thermal-comfort models cannot be directly transferred to outdoor advice, and population-level observational air-pollution studies do not establish personal protective thresholds or Taiwanese AQI categories. The source proposal mentions these additional literature strands, as well as UV-index awareness, conversational weather services and MCP-based air-quality interfaces; their unresolved reference identifiers require bibliographic reconciliation before submission. We do not infer clinical benefit from text similarity.
+
+\begin{table*}[t]
+\caption{Article summary table for the three selected paths and environmental domain. Contributions are source-level findings; project applications are proposed.}\label{tab:articles}
+\centering\footnotesize\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{\textwidth}{@{}P{1.35cm}P{3.4cm}Y Y Y@{}}\toprule
+Path & Article / year & Method or contribution & Potential project use & Transfer limitation\\\midrule
+Agent & ReAct (2023) \cite{react} & Interleaved reasoning and external actions & Tool interactions and clarification & Does not guarantee environmental accuracy\\
+Agent & Survey on evaluation of LLM-based agents (2026) \cite{agenteval} & Evaluation of planning, tools and agent workflows & Workflow success, latency and robustness tests & General benchmarks need task-specific adaptation\\
+Rec. & Context-aware recommender systems (2022) \cite{cars} & Explicit/latent and static/dynamic context modeling & Incorporate itinerary and activity & Does not define protective guidance\\
+Rec. & Survey on LLM-powered agents for recommender systems (2025) \cite{peng} & Profile, memory, planning and action architecture & Preference memory and user interaction & General recommendation, not outdoor tolerance\\
+Rec. & Toward personalized LLM-powered agents (2026) \cite{xu} & Agent-wide personalization and evaluation & Future feedback and profile adaptation & Preprint; no validation of weather advice\\
+LLM & Retrieval-augmented generation (2020) \cite{rag} & Combines pretrained model and retrieval & Evidence grounding; optional guidance retrieval & API data injection is not equivalent to RAG\\
+LLM & WXImpactBench (2025) \cite{wx} & Weather impact classification and ranking benchmark & Task-specific reliability evaluation & Disruptive weather rather than routine activities\\
+Domain & Probability of precipitation (2009) \cite{joslyn} & End-user interpretation of probabilistic forecasts & Clear explanation of forecast uncertainty & Not a test of this assistant\\
+Domain & Instructor--worker LLM air-quality system (2025) \cite{gao} & Multi-agent analysis of wildfire air quality & Environmental data tool orchestration & Different event, geography and task\\
+Domain & WMO impact-based guidance (2015) \cite{wmo} & Action-oriented forecast and warning services & Motivate preparation advice & Multi-hazard warnings, not personalized validation\\\bottomrule
+\end{tabularx}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Technique selection by path and implementation priority.}\label{tab:techniques}
+\centering\footnotesize\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{@{}P{2.55cm}P{4.45cm}Y P{2cm}@{}}\toprule
+Path & Technique & Application & Priority\\\midrule
+Agents & Tool calling; task decomposition; orchestration & Retrieve environmental data and run a reproducible stop-level workflow & Essential\\
+Agents & Memory; guardrails; verification & Read approved preferences; validate intermediate results and failures & High\\
+Agents & MCP; ReAct; multi-agent system & Standardized tools; dynamic selection; specialized agents & Optional / future\\
+Recommendation & User profile; contextual modeling; knowledge-based rules & Adapt advice to explicit preferences and exposure context & Essential\\
+Recommendation & Personalized memory; feedback-based adaptation & Candidate updates requiring approval & High\\
+Recommendation & User embeddings; DRL; GNN/collaborative filtering & Learn preference representations with suitable future data & Future / low\\
+NLP & Transformer LLM; intent recognition; information extraction; structured output & Interpret and confirm itinerary & Essential\\
+NLP & Grounded generation; output validation; prompt constraints & Explain decisions, preserve alerts and limitations & Essential / high\\
+NLP & RAG; LoRA/fine-tuning & Retrieve guidance; optional domain adaptation & Optional / future\\\bottomrule
+\end{tabularx}
+\end{table*}
+
+\section{Proposed Scheme}
+\subsection{Scope and Inputs}
+The system targets user-specified stops in Taiwan, not route optimization or forecasting conditions between stops. Let an itinerary be $I=(s_1,\ldots,s_n)$, where
+\begin{equation}
+ s_i=(\ell_i,t_i^{start},t_i^{end},a_i,d_i).
+\end{equation}
+Here $\ell_i$ is location, $a_i$ is activity, and $d_i$ represents outdoor exposure. Let $P_u^{(v)}$ denote the user's approved preference profile at version $v$. Ambiguous or incomplete required fields trigger clarification. The assistant does not diagnose medical conditions or generate new forecasts.
+
+\subsection{Environmental Data and Quality Alignment}
+The intended sources are Taiwan's Central Weather Administration (CWA) and Ministry of Environment (MOENV). The actual endpoints, coverage, access conditions, variables and freshness limits remain to be confirmed. Each adapter records provider, variable and unit, data type (observation or forecast), issuance and retrieval times, validity interval, and spatial reference. The alignment function $\mathcal{A}$ maps candidate observations or forecasts $D$ to stop-specific evidence and quality states:
+\begin{equation}
+ (E_i,Q_i)=\mathcal{A}(D,s_i;\theta),
+\end{equation}
+where $\theta$ represents versioned spatial and temporal eligibility criteria. Quality states include applicable, missing, stale, spatially coarse, and unavailable. A past observation must not silently replace a future forecast. If air-quality evidence is inapplicable for a stop, abstain from that dimension and disclose the limitation; other dimensions may still be assessed. Area-level and station data do not necessarily represent a person's exact exposure.
+
+\subsection{Deterministic Recommendation and Protective Constraints}
+Let $C_i$ denote the activity and exposure context. For an eligible dimension, the versioned rule function generates recommendations and mandatory alerts:
+\begin{equation}
+ (R_i,M_i)=f_{k}(E_i,Q_i,C_i,P_u^{(v)}),
+\end{equation}
+where $k$ is the rule-set version. Enforce
+\begin{equation}
+ M_i\subseteq R_i,
+\end{equation}
+with $M_i$ the set of triggered mandatory protective actions, determined independently of discretionary comfort preferences. Preferences may influence comfort advice or ordering but cannot remove mandatory alerts. Rain preparation, UV protection, air quality and thermal comfort are intended dimensions; actual rules, official sources and thresholds are open design inputs, not clinically validated decisions.
+
+\subsection{Evidence Records and Aggregation}
+Each stop-level decision records
+\begin{equation}
+ Z_i=(s_i,E_i,Q_i,k,v,R_i,M_i,L_i),
+\end{equation}
+where $L_i$ represents limitations and provenance is included in $E_i$. A trip-level aggregator $G(Z_1,\ldots,Z_n)$ merges duplicate reminders while retaining contributing stops, time intervals and evidence. Storing snapshots and versions is intended to support deterministic replay; actual reproducibility must be measured. A feedback event may create a new preference candidate $P_u^{(v+1)}$, but only explicit approval commits it. Authentication, retention, deletion and privacy remain open design decisions.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=5mm, every node/.style={font=\footnotesize}]
+\node[stage,text width=6.1cm] (u) {Natural-language request};
+\node[llm,text width=6.1cm,below=of u] (i) {LLM: interpret, extract, clarify};
+\node[stage,text width=6.1cm,below=of i] (s) {User-confirmed structured itinerary};
+\node[agent,text width=6.1cm,below=of s] (d) {Tool workflow: CWA, MOENV, profile retrieval};
+\node[stage,text width=6.1cm,below=of d] (q) {Stop-level alignment and quality checks};
+\node[pref,text width=6.1cm,below=of q] (r) {Deterministic rules + approved preferences\\Protective alerts cannot be removed};
+\node[stage,text width=6.1cm,below=of r] (z) {Versioned evidence records + trip aggregation};
+\node[llm,text width=6.1cm,below=of z] (l) {LLM: grounded explanation only};
+\node[stage,text width=6.1cm,below=of l] (v) {Validate values, alerts, provenance, limitations};
+\node[stage,text width=2.7cm,below left=6mm and -2.8cm of v] (ok) {Valid:\\present explanation};
+\node[stage,text width=2.7cm,below right=6mm and -2.8cm of v] (no) {Invalid:\\structured fallback};
+\foreach \a/\b in {u/i,i/s,s/d,d/q,q/r,r/z,z/l,l/v} \draw[flow] (\a) -- (\b);
+\draw[flow] (v.south) -- ++(0,-.18) -| (ok.north);
+\draw[flow] (v.south) -- ++(0,-.18) -| (no.north);
+\end{tikzpicture}
+\caption{Proposed bounded-agent workflow and constrained LLM generation.}\label{fig:workflow}
+\end{figure}
+
+\subsection{Constrained Language Generation}
+The LLM interprets unstructured requests, not environmental values, and explains completed decision records rather than independently deciding recommendations. Let $H=\mathrm{LLM}(Z,\text{prompt})$ be a candidate explanation and $V(H,Z)$ the proposed validation function. The final presentation is
+\begin{equation}
+ O=\begin{cases}H,&V(H,Z)=1,\\T(Z),&\text{otherwise},\end{cases}
+\end{equation}
+where $T$ is a deterministic structured or template fallback. Validation should check numerical values, units, time references, mandatory alerts, evidence attribution, and material limitations. A schema alone cannot establish semantic correctness; the validator requires independent testing. The LLM does not alter rules, suppress alerts, or invent missing observations.
+
+\subsection{Illustrative Scenario}
+Consider a morning walking activity in Taichung and an afternoon outdoor activity in Changhua. The assistant aligns the data separately for each stop. If no applicable afternoon air-quality forecast exists, the assistant discloses this gap and abstains from an air-quality judgment instead of substituting an earlier observation. Other supported weather recommendations may remain available.
+
+For an illustrative comparison only, assume two users encounter the same hypothetical temperature of $28^\circ$C and precipitation probability of 40\%. A user planning a long outdoor walk and preferring cooler conditions may prioritize breathable clothing and shade, whereas a user commuting briefly to an indoor office may prioritize portable rain preparation. No mandatory alert may be omitted. These invented values demonstrate context dependence only, not validated thresholds, actual observations or results.
+
+\section{Evaluation Plan}
+\subsection{Comparison and Ablation}
+The original proposal compares (A) official-data display, (B) fixed rules with fixed templates, and (C) the full personalized rule system with constrained LLM explanations. To isolate the effect of preferences and generated explanations, Table~\ref{tab:ablation} proposes optional configurations D and E. All conditions should use identical eligible itineraries and source snapshots. Define tasks before comparison, since a raw display does not itself produce advice. A separate LLM-only baseline is an optional extension rather than a committed condition.
+\begin{table}[htbp]
+\caption{Planned conditions and suggested ablations.}\label{tab:ablation}\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}Yccc@{}}\toprule
+Condition & Rules & Pref. & LLM\\\midrule
+A: Official data display & -- & -- & --\\
+B: Fixed rules/templates & Yes & -- & --\\
+D: Personalized rules (optional) & Yes & Yes & --\\
+E: Rules + LLM (optional) & Yes & -- & Yes\\
+C: Full proposed system & Yes & Yes & Yes\\\bottomrule
+\end{tabularx}
+\end{table}
+The four rule-based conditions B, D, E, and C form a $2\times2$ factorial design if the implementation and evaluation protocol keep other factors constant. D versus B estimates personalization without LLM generation; E versus B estimates the explanation effect without personalization. C versus D and C versus E estimate corresponding effects in the other factor's presence. These comparisons do not isolate agent orchestration itself; a separate fixed-workflow versus dynamic-agent study would be required if that is a research question. The LLM column indicates generated explanations, not the input parser, which should be held fixed or bypassed with standardized inputs for this ablation.
+
+\subsection{Scenarios and Metrics}
+Candidate scenarios include multiple townships, rain preparation, high UV with extended exposure, identical AQI with different principal pollutants, differences between observations and forecasts, and missing or stale data. Use frozen source snapshots, independently reviewed reference decisions, and predefined scoring criteria. Include repeated LLM generations for reliability testing. Table~\ref{tab:metrics} gives proposed operational definitions.
+\begin{table*}[t]
+\caption{Candidate evaluation metrics and operational definitions. No results have been measured.}\label{tab:metrics}\centering\footnotesize
+\begin{tabularx}{\textwidth}{@{}P{2.2cm}P{3.5cm}Y P{2cm}@{}}\toprule
+Focus & Metric & Proposed definition and denominator & Desired direction\\\midrule
+Agent & Source retrieval success & Successful valid source requests / attempted eligible requests; distinguish provider failure and no coverage & Higher\\
+Agent & Workflow completion & Completed valid processing runs / eligible runs; separate correct abstentions from failures & Higher\\
+Agent & Response latency & End-to-end elapsed time; report median and upper percentile & Lower\\
+Reliability & Decision replay agreement & Identical canonical decisions / repeated pairs with the same inputs and versions & Higher\\
+Reliability & Protective alert omission & Missing mandatory alert instances / applicable reference mandatory alert instances & Lower\\
+Reliability & Limitation disclosure & Correctly disclosed material limitation instances / reference limitation instances & Higher\\
+Preference & Preference consistency & Compliant discretionary decisions / eligible preference-sensitive cases; exclude overridden safety constraints & Higher\\
+Preference & Usefulness & Participant-rated usefulness on a predefined scale & Higher\\
+NLP & Intent extraction & Correct required field values / eligible reference fields; report clarification separately & Higher\\
+NLP & Unsupported claim rate & Unsupported atomic factual claims / all factual claims in outputs & Lower\\
+NLP & Factual consistency & Supported factual claims / all factual claims; separately score omissions & Higher\\
+NLP & Understandability & Participant ratings and/or comprehension tasks using a predefined rubric & Higher\\\bottomrule
+\end{tabularx}
+\end{table*}
+For instance, if $M_j^*$ is the independently established reference set of mandatory alerts for eligible case $j$, and $\hat{M}_j$ is the set conveyed by the tested system,
+\begin{equation}
+ \mathrm{Omission}=\frac{\sum_j |M_j^*\setminus\hat{M}_j|}{\sum_j |M_j^*|}.
+\end{equation}
+A zero denominator is reported as not applicable, not zero error. Subjective satisfaction and objective reliability are reported separately; pleasing wording must not compensate for missing protective alerts. Exact thresholds, sample size, raters, reference adjudication, model settings, repetition count and statistical analysis remain to be finalized before conducting the evaluation.
+
+\section{Discussion and Limitations}
+The three success paths offer distinct roles: agent architecture coordinates the workflow; context-aware recommendation addresses the main application value; NLP and LLMs enable interaction and explanation. The proposed design is a DL-enabled hybrid decision-support system, not a new neural architecture. Its deterministic rules and explicit preference storage are not DL algorithms. Model training is not required for the initial implementation. If personalization and forecasting are later learned from data, that would constitute an extension of the present research scope.
+
+Open issues include source endpoint availability, geographic representativeness, rules and thresholds, data quality, validation coverage, privacy, evaluation design, and incomplete references in the initial proposal. The literature review is selective and not a systematic search. An agent's tool success is not equivalent to correctness; valid records are not equivalent to a clinical assessment. No implementation, simulation, user study or numerical performance improvement has been verified. Consequently, benefits remain hypotheses.
+
+\section{Conclusion}
+This report identifies ten deep learning success paths and selects autonomous AI agents, context-aware recommendation, and NLP/LLMs as the three most relevant to a personalized weather assistant. The proposed scheme integrates official environmental information, user-approved preferences, stop-specific context, versioned decision rules and constrained explanations. A bounded architecture and comparison with optional ablations provide a basis for studying reliability, personalization and understandability without conflating environmental judgment with text generation. Future work must confirm source coverage and protective guidance, implement and validate the workflow, finalize evaluation methods, and conduct the planned study.
+
+\begin{thebibliography}{99}
+\bibitem{wmo} World Meteorological Organization, \emph{WMO Guidelines on Multi-hazard Impact-based Forecast and Warning Services}, WMO-No. 1150, 2015. \url{https://public.wmo.int/media/news/wmo-updates-guidelines-multi-hazard-impact-based-forecast-and-warning-services}.
+\bibitem{joslyn} S. Joslyn et al., ``Probability of precipitation: Assessment and enhancement of end-user understanding,'' \emph{Bulletin of the American Meteorological Society}, 2009. doi: \href{https://doi.org/10.1175/2008BAMS2509.1}{10.1175/2008BAMS2509.1}.
+\bibitem{aiindex} Stanford Institute for Human-Centered Artificial Intelligence, \emph{The 2026 AI Index Report}, 2026. \url{https://hai.stanford.edu/ai-index/2026-ai-index-report}.
+\bibitem{r1} D. Guo et al., ``DeepSeek-R1 incentivizes reasoning in LLMs through reinforcement learning,'' \emph{Nature}, vol. 645, pp. 633--638, 2025. doi: \href{https://doi.org/10.1038/s41586-025-09422-z}{10.1038/s41586-025-09422-z}.
+\bibitem{dino} O. Sim\'eoni et al., ``DINOv3,'' arXiv:2508.10104, 2025. \url{https://arxiv.org/abs/2508.10104}.
+\bibitem{flow} Y. Lipman et al., ``Flow matching for generative modeling,'' in \emph{ICLR}, 2023. \url{https://arxiv.org/abs/2210.02747}.
+\bibitem{clip} A. Radford et al., ``Learning transferable visual models from natural language supervision,'' in \emph{ICML}, 2021. \url{https://arxiv.org/abs/2103.00020}.
+\bibitem{whisper} A. Radford et al., ``Robust speech recognition via large-scale weak supervision,'' in \emph{ICML}, 2023. \url{https://arxiv.org/abs/2212.04356}.
+\bibitem{dqn} V. Mnih et al., ``Human-level control through deep reinforcement learning,'' \emph{Nature}, vol. 518, pp. 529--533, 2015. doi: \href{https://doi.org/10.1038/nature14236}{10.1038/nature14236}.
+\bibitem{timesfm} Google Research, ``TimesFM-3: A zero-shot foundation model for multivariate forecasting,'' Aug. 31, 2026, research blog. \url{https://research.google/blog/timesfm-3-a-zero-shot-foundation-model-for-multivariate-forecasting/}.
+\bibitem{lightgcn} X. He et al., ``LightGCN: Simplifying and powering graph convolution network for recommendation,'' in \emph{SIGIR}, 2020. \url{https://arxiv.org/abs/2002.02126}.
+\bibitem{react} S. Yao et al., ``ReAct: Synergizing reasoning and acting in language models,'' in \emph{ICLR}, 2023. \url{https://arxiv.org/abs/2210.03629}.
+\bibitem{rag} P. Lewis et al., ``Retrieval-augmented generation for knowledge-intensive NLP tasks,'' in \emph{NeurIPS}, 2020. \url{https://arxiv.org/abs/2005.11401}.
+\bibitem{alphafold} J. Abramson et al., ``Accurate structure prediction of biomolecular interactions with AlphaFold 3,'' \emph{Nature}, vol. 630, pp. 493--500, 2024. doi: \href{https://doi.org/10.1038/s41586-024-07487-w}{10.1038/s41586-024-07487-w}.
+\bibitem{agenteval} ``A survey on evaluation of LLM-based agents,'' in \emph{Findings of ACL}, 2026. \url{https://aclanthology.org/2026.findings-acl.1330/}.
+\bibitem{gao} K. Gao et al., ``Instructor--Worker large language model system for policy recommendation: A case study on air quality analysis of the January 2025 Los Angeles wildfires,'' \emph{International Journal of Applied Earth Observation and Geoinformation}, 2025. doi: \href{https://doi.org/10.1016/j.jag.2025.104774}{10.1016/j.jag.2025.104774}.
+\bibitem{cars} G. Adomavicius, K. Bauman, A. Tuzhilin, and M. Unger, ``Context-aware recommender systems: From foundations to recent developments,'' in \emph{Recommender Systems Handbook}, 3rd ed., 2022. \url{https://experts.umn.edu/en/publications/context-aware-recommender-systems-from-foundations-to-recent-deve/}.
+\bibitem{peng} Q. Peng et al., ``A survey on LLM-powered agents for recommender systems,'' in \emph{Findings of EMNLP}, pp. 11574--11583, 2025. \url{https://aclanthology.org/2025.findings-emnlp.620/}.
+\bibitem{xu} Y. Xu et al., ``Toward personalized LLM-powered agents: Foundations, evaluation, and future directions,'' arXiv:2602.22680, 2026, preprint. \url{https://arxiv.org/abs/2602.22680}.
+\bibitem{wx} Y. Yu et al., ``WXImpactBench: A disruptive weather impact understanding benchmark for evaluating large language models,'' in \emph{Findings of ACL}, pp. 4016--4035, 2025. \url{https://aclanthology.org/2025.findings-acl.207/}.
+\end{thebibliography}
+\end{document}
